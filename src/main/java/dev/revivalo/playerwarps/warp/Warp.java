@@ -91,7 +91,6 @@ public class Warp implements ConfigurationSerializable {
      * every value of every warp.
      */
     private final AtomicInteger revision = new AtomicInteger();
-    private boolean storedFormOutdated;
     /**
      * The players whose visit was already counted on {@link #countedDay}. Not stored - after a
      * restart a player can be counted once more that day, which does no harm.
@@ -167,7 +166,7 @@ public class Warp implements ConfigurationSerializable {
             case "recent-visits": setRecentVisits(readRecentVisits(value)); break;
             case "status": setStatus(value == null ? null : WarpStatus.valueOf(String.valueOf(value).toUpperCase(Locale.ENGLISH))); break;
             // A missing password is stored as null and must not turn into the text "null".
-            case "password": setStoredPassword(value == null ? null : String.valueOf(value)); break;
+            case "password": setPassword(value == null ? null : String.valueOf(value)); break;
             case "admission": setAdmission(toInt(value)); break;
             case "date-created": setDateCreated(toLong(value)); break;
             case "last-activity": setLastActivity(toLong(value)); break;
@@ -423,38 +422,12 @@ public class Warp implements ConfigurationSerializable {
     }
 
     public boolean validatePassword(String passwordToValidate) {
-        return WarpPassword.matches(password, passwordToValidate);
+        return this.password != null && this.password.equals(passwordToValidate);
     }
 
-    /**
-     * @param password the password as the owner typed it. It is only kept as a hash, so it
-     *                 cannot be read from data.yml or the database - players reuse passwords.
-     */
     public void setPassword(String password) {
-        this.password = password == null ? null : WarpPassword.hash(password);
+        this.password = password;
         markChanged();
-    }
-
-    /**
-     * Takes the password as it was stored. Versions before the hashing stored it as it was
-     * typed; such a password is hashed here and written that way with the next save.
-     */
-    private void setStoredPassword(String stored) {
-        if (stored == null || WarpPassword.isHashed(stored)) {
-            this.password = stored;
-            return;
-        }
-
-        this.password = WarpPassword.hash(stored);
-        storedFormOutdated = true;
-    }
-
-    /**
-     * Whether the warp was read from a form older than the one it is written in, so it has to
-     * be written again even though none of its values changed since.
-     */
-    public boolean isStoredFormOutdated() {
-        return storedFormOutdated;
     }
 
     public UUID getOwner() {

@@ -415,14 +415,8 @@ public final class SqlWarpStorage implements WarpStorage {
                 manager.addWarp(warp);
             }
 
-            if (remote.isStoredFormOutdated()) {
-                // Counts as unsaved, so the next sync writes it in the current form.
-                savedState.remove(row.id());
-                savedRevisions.remove(row.id());
-            } else {
-                savedState.put(row.id(), WarpCodec.snapshot(warp));
-                savedRevisions.put(row.id(), warp.getRevision());
-            }
+            savedState.put(row.id(), WarpCodec.snapshot(warp));
+            savedRevisions.put(row.id(), warp.getRevision());
             manager.showOnMaps(warp);
         }
     }
