@@ -37,6 +37,13 @@ public class CreateWarpAction implements WarpAction<Void> {
 
     @Override
     public boolean execute(Player player, Warp warp, Void ignored) {
+        // Until the database has been read, the limit and the taken names are not known, and a
+        // warp created now is lost if the server stops before the database is reachable.
+        if (!getWarpManager().getStorage().isReady()) {
+            player.sendMessage(Lang.WARPS_NOT_LOADED.asColoredString());
+            return false;
+        }
+
         if (!PlayerWarpsPlugin.getWarpHandler().canHaveWarp(player)) {
             player.sendMessage(Lang.LIMIT_REACHED.asColoredString()
                     .replace(
@@ -74,8 +81,8 @@ public class CreateWarpAction implements WarpAction<Void> {
             return false;
         }
 
-        if (/*warpName.contains(".") ||*/ name.contains(" ")) {
-            player.sendMessage(Lang.NAME_CANT_CONTAINS_SPACE.asColoredString());
+        if (!Warp.isValidName(name)) {
+            player.sendMessage(Lang.WARP_NAME_INVALID_CHARACTERS.asColoredString());
             return false;
         }
 
@@ -94,6 +101,8 @@ public class CreateWarpAction implements WarpAction<Void> {
                     put("need-verification", needsApproval);
                     // Kept to be given back if the warp gets denied.
                     put("approval-fee", needsApproval && hasFee() ? getFee() : 0);
+                    // Caps the refund for removing the warp, so a free warp never pays out.
+                    put("creation-price", hasFee() ? getFee() : 0);
                     put("loc", loc);
                     put("ratings", 0);
                     put("visits", 0);
@@ -158,6 +167,11 @@ public class CreateWarpAction implements WarpAction<Void> {
     @Override
     public int getFee() {
         return fee;
+    }
+
+    @Override
+    public boolean savesWarps() {
+        return true;
     }
 
     @Override

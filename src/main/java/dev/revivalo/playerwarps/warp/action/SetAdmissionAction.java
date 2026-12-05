@@ -27,6 +27,8 @@ public class SetAdmissionAction implements WarpAction<String> {
         }
 
         warp.setAdmission(price);
+        // A warp with an admission may be hidden from the web maps.
+        getWarpManager().showOnMaps(warp);
         player.sendMessage(Lang.PRICE_CHANGED.asColoredString()
                 .replace("%warp%", warp.getName())
                 .replace("%price%", price == 0

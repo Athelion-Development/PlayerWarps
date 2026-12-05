@@ -68,7 +68,7 @@ public class DynmapHook implements Hook<DynmapAPI> {
         // warp that is no longer accessible off the map.
         removeMarker(warp);
 
-        if (!warp.isAccessible()) return;
+        if (!warp.isShownOnMaps()) return;
         if (isOn()) {
             if (markerSet == null) return;
 

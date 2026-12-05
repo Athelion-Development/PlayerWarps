@@ -10,7 +10,11 @@ public final class VersionUtil {
     private static boolean legacyVersion;
     private static boolean hexSupport;
     private static boolean dialogSupport;
-    public static boolean latestVersion;
+    /**
+     * Only false once the update check has found a newer version. While the check has not
+     * answered, or could not reach the site at all, nobody is told to update.
+     */
+    public static boolean latestVersion = true;
 
     static {
         final String serverVersionFull = Bukkit.getBukkitVersion();

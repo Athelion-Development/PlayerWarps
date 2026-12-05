@@ -22,6 +22,7 @@ public enum MenuActionType {
     SET_CATEGORY(SetTypeAction::new),
     OPEN_STATUS_SELECTION(OpenStatusSelection::new),
     SET_STATUS(SetStatusAction::new),
+    OPEN_BLOCKED_PLAYERS(OpenBlockedPlayers::new),
     RELOCATE(RelocateAction::new),
     TRANSFER(TransferOwnershipAction::new),
     REMOVE(RemoveWarpAction::new),

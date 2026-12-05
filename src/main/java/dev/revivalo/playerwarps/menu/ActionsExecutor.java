@@ -1,6 +1,7 @@
 package dev.revivalo.playerwarps.menu;
 
 import dev.revivalo.playerwarps.PlayerWarpsPlugin;
+import dev.revivalo.playerwarps.configuration.file.Config;
 import dev.revivalo.playerwarps.input.PlayerInput;
 import dev.revivalo.playerwarps.menu.page.CategoriesMenu;
 import dev.revivalo.playerwarps.menu.page.Menu;
@@ -8,9 +9,6 @@ import dev.revivalo.playerwarps.menu.page.WarpsMenu;
 import dev.revivalo.playerwarps.util.PermissionUtil;
 import dev.revivalo.playerwarps.util.TextUtil;
 import dev.revivalo.playerwarps.warp.action.SearchWarpAction;
-import dev.triumphteam.gui.guis.BaseGui;
-import dev.triumphteam.gui.guis.PaginatedGui;
-import org.apache.commons.lang.StringUtils;
 import org.bukkit.NamespacedKey;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
@@ -66,11 +64,10 @@ public class ActionsExecutor {
 
                 for (String word : words) {
                     if (word.equals("%player%")) {
-                        line = StringUtils.replace(line, word, player.getName());
+                        line = line.replace(word, player.getName());
                     }
                 }
 
-                final BaseGui gui = menu == null ? null : menu.getBaseGui();
                 String lineWithPlaceholders = TextUtil.applyPlaceholdersToString(player, line);
                 String coloredLine = TextUtil.colorize(lineWithPlaceholders);
 
@@ -83,22 +80,18 @@ public class ActionsExecutor {
                         break;
                     case SORT:
                         if (!(menu instanceof WarpsMenu warpsMenu)) break;
-                        warpsMenu.getPaginatedGui().clearPageItems();
-                        warpsMenu.open(player, warpsMenu.getCategoryName(), menu.getNextSortType(warpsMenu.getSortType()), warpsMenu.getFoundWarps());
+                        // Clicks made while the previous sorting is still running are dropped.
+                        if (!warpsMenu.canSort()) break;
+                        warpsMenu.setPage(1).open(player, warpsMenu.getCategoryName(), menu.getNextSortType(warpsMenu.getSortType()), warpsMenu.getFoundWarps());
                         break;
                     case NEXT_PAGE:
-                        if (!(gui instanceof PaginatedGui paginatedGui)) return;
-                        if ((paginatedGui.getCurrentPageNum()) >= paginatedGui.getPagesNum()) return;
-                        paginatedGui.next();
-                        paginatedGui.updateTitle(menu.getTemplate().getTitle().replace("%page%", String.valueOf(paginatedGui.getCurrentPageNum())));
+                        if (!(menu instanceof WarpsMenu warpsMenu) || !warpsMenu.turnPage(1)) return;
                         break;
                     case PREVIOUS_PAGE:
-                        if (!(gui instanceof PaginatedGui paginatedGui)) return;
-                        if ((paginatedGui.getCurrentPageNum() <= 1)) return;
-                        paginatedGui.previous();
-                        paginatedGui.updateTitle(menu.getTemplate().getTitle().replace("%page%", String.valueOf(paginatedGui.getCurrentPageNum())));
+                        if (!(menu instanceof WarpsMenu warpsMenu) || !warpsMenu.turnPage(-1)) return;
                         break;
                     case SEARCH:
+                        if (!Config.ENABLE_WARP_SEARCH.asBoolean()) break;
                         final SearchWarpAction searchAction = new SearchWarpAction();
                         PlayerInput.request(player, null, searchAction, menu)
                                 .thenAccept(input -> searchAction.proceed(player, null, input));

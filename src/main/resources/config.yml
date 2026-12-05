@@ -14,7 +14,7 @@
 # If you have some questions, join https://discord.gg/TfUC8uJ for help
 #
 # From 1.16 version you can also use HEX colors.
-# Instead of &f format use <#ffffff>
+# Instead of &f format use &#ffffff or <#ffffff>
 #
 config:
   debug: false
@@ -76,16 +76,16 @@ config:
   bentobox-hook-enabled: true
   towny-advanced-hook-enabled: true
 
-
   selected-sort: "&a ►"
-  other-sort: "&7  "
 
   # All icons can be found here: https://github.com/webbukkit/dynmap/wiki/Using-Markers
   # The marker label is shared with BlueMap and squaremap.
   # squaremap uses a built-in icon, put your own image to plugins/PlayerWarps/squaremap-icon.png to replace it.
-  dynmap-enabled: true
   dynmap-marker-icon: "blueflag"
   dynmap-marker-label: "Warp: %warp% by %owner%"
+  # Whether warps with a password or an admission get a marker on the web maps as well.
+  # The marker shows where the warp is, so players can walk there without the password or paying.
+  show-protected-warps-on-maps: false
 
   warp-description-color: "&9"
 
@@ -129,7 +129,8 @@ config:
   set-description-characters-limit: 32
   set-display-name-fee: 200
   set-admission-fee: 0
-  # To disable refund set to 0
+  # Given back to the owner when a warp is deleted, but never more than they paid for creating it
+  # (a warp created for free gives nothing back). To disable refund set to 0
   delete-warp-refund: 2000
   max-warp-admission: 100000
   # Make sure you are using valid IDs
@@ -161,66 +162,16 @@ config:
   warp-visit-notification: true
   warp-creation-notification: true
 
-  # This option note player that warp teleportation is charged
+  # Asks the player to confirm before a teleport to a warp with an admission is paid.
+  # When disabled, they are charged right away.
   allow-teleport-accept-menu: true
   # Checking if the warp destination is safe (fire, lava, fall from a height or of the world)
   check-for-safe-teleport: true
 
-  next-page-item: ARROW
-  previous-page-item: ARROW
-
   no-warp-found-item: BARRIER
-  free-feature-position-item: OAK_BUTTON
 
-  confirm-item: LIME_STAINED_GLASS_PANE
-  deny-item: RED_STAINED_GLASS_PANE
-  insufficient-permissions-item: BARRIER
-  warp-list-item: PAPER
-  sort-warps-item: REPEATER
-  search-warp-item: OAK_SIGN
   help-item: REDSTONE_TORCH
-  my-warps-item: REPEATER
-  favorite-warps-item: NAME_TAG
-  page-item: ARROW
-  star-review-item: SUNFLOWER
   back-item: OAK_BUTTON
-  # Settings menu items
-  set-price-item: SUNFLOWER
-  set-category-item: WHITE_BANNER
-  change-display-name-item: WRITABLE_BOOK
-  change-preview-item: ITEM_FRAME
-  change-description-item: NAME_TAG
-  change-accessibility-item: IRON_DOOR
-  rename-warp-item: OAK_SIGN
-  remove-warp-item: BARRIER
-  relocate-warp-item: WHITE_BANNER
-  change-owner-item: PLAYER_HEAD
-  blocked-players-item: SHIELD
-
-  # To remove item from menu, set
-  # its position to -1
-  warp-overview-position: 4
-  set-price-position: 11
-  set-category-position: 12
-  change-display-name-position: 13
-  change-preview-item-position: 14
-  change-description-position: 15
-  change-accessibility-position: 22
-  remove-warp-position: 38
-  rename-warp-position: 39
-  relocate-warp-position: 41
-  change-owner-position: 42
-  blocked-players-position: 40
-
-  confirm-item-positions:
-    - 10
-    - 11
-    - 12
-
-  deny-item-positions:
-    - 14
-    - 15
-    - 16
 
 # Where warps are stored. Changes take effect after a restart.
 database:

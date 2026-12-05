@@ -25,11 +25,13 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public class CategoriesMenu extends Menu {
     private final Gui gui;
     private Player player;
+    private Map<String, String> placeholders;
 
     public CategoriesMenu() {
         this.gui = Gui.gui()
@@ -41,6 +43,9 @@ public class CategoriesMenu extends Menu {
 
     @Override
     public void fill() {
+        // The numbers of an earlier filling are out of date.
+        placeholders = null;
+
         final List<MenuItem<?>> featuredSlots = new ArrayList<>();
         final List<MenuItem<?>> recommendedSlots = new ArrayList<>();
 
@@ -151,15 +156,48 @@ public class CategoriesMenu extends Menu {
         gui.open(player);
     }
 
+    /**
+     * Counted once for the whole menu - every count walks through all the warps, and every item
+     * of the menu asks for the placeholders.
+     */
     private Map<String, String> getPlaceholders() {
-        Map<String, String> placeholders = new HashMap<>();
-        for (Category category : CategoryManager.getCategories()) {
-            placeholders.put("%amount_" + category.getType() + "%", getWarpHandler().getCountOfWarps(category) + "");
+        if (placeholders == null) {
+            placeholders = countWarps();
         }
-        placeholders.put("%amount_saved%", getWarpHandler().getPlayerFavoriteWarps(player).size() + "");
-        placeholders.put("%amount_owned%", getWarpHandler().getPlayerWarps(player).size() + "");
 
         return placeholders;
+    }
+
+    private Map<String, String> countWarps() {
+        final Map<String, Integer> perCategory = new HashMap<>();
+        int accessible = 0;
+        int owned = 0;
+        for (Warp warp : getWarpHandler().getWarps()) {
+            if (warp.isOwner(player)) {
+                ++owned;
+            }
+
+            if (!warp.isAccessible()) {
+                continue;
+            }
+
+            ++accessible;
+            if (warp.getCategory() != null && warp.getCategory().getType() != null) {
+                perCategory.merge(warp.getCategory().getType().toLowerCase(Locale.ROOT), 1, Integer::sum);
+            }
+        }
+
+        final Map<String, String> counts = new HashMap<>();
+        for (Category category : CategoryManager.getCategories()) {
+            final String type = category.getType();
+            counts.put("%amount_" + type + "%", String.valueOf(type.equalsIgnoreCase("all")
+                    ? accessible
+                    : perCategory.getOrDefault(type.toLowerCase(Locale.ROOT), 0)));
+        }
+        counts.put("%amount_saved%", String.valueOf(getWarpHandler().getPlayerFavoriteWarps(player).size()));
+        counts.put("%amount_owned%", String.valueOf(owned));
+
+        return counts;
     }
 
     @Override

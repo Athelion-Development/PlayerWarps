@@ -1,6 +1,7 @@
 package dev.revivalo.playerwarps.warp.action;
 
 import dev.revivalo.playerwarps.configuration.file.Config;
+import dev.revivalo.playerwarps.configuration.file.Lang;
 import dev.revivalo.playerwarps.util.PermissionUtil;
 import dev.revivalo.playerwarps.warp.Warp;
 import dev.revivalo.playerwarps.warp.WarpStatus;
@@ -13,6 +14,7 @@ public class SetStatusAction implements WarpAction<WarpStatus> {
         if (previousStatus == status) return true;
 
         warp.setStatus(status);
+        player.sendMessage(Lang.WARP_STATUS_CHANGED.asColoredString().replace("%status%", status.getText()));
 
         // Has to run after the status change - the markers follow the warp's accessibility.
         getWarpManager().showOnMaps(warp);

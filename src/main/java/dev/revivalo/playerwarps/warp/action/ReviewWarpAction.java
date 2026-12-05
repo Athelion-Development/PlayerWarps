@@ -23,7 +23,7 @@ public class ReviewWarpAction implements WarpAction<Integer> {
             } else if (warp.getReviewers().contains(id)) {
                 player.sendMessage(Lang.ALREADY_REVIEWED.asColoredString());
             } else {
-                warp.getReviewers().add(id);
+                warp.addReviewer(id);
                 warp.setRating(warp.getRating() + stars);
                 warp.setStars(TextUtil.createRatingFormat(warp));
                 player.sendMessage(Lang.WARP_REVIEWED.asColoredString()

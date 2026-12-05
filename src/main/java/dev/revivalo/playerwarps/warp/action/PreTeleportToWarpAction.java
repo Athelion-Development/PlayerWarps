@@ -2,6 +2,7 @@ package dev.revivalo.playerwarps.warp.action;
 
 import dev.revivalo.playerwarps.PlayerWarpsPlugin;
 import dev.revivalo.playerwarps.category.Category;
+import dev.revivalo.playerwarps.configuration.file.Config;
 import dev.revivalo.playerwarps.configuration.file.Lang;
 import dev.revivalo.playerwarps.input.PlayerInput;
 import dev.revivalo.playerwarps.menu.page.ConfirmationMenu;
@@ -56,6 +57,13 @@ public class PreTeleportToWarpAction implements WarpAction<String> {
      */
     private void teleport(Player player, Warp warp) {
         if (requiresAdmission(player, warp)) {
+            if (!Config.ALLOW_TELEPORT_ACCEPT_MENU.asBoolean()) {
+                // The server chose not to ask: the price is in the warp's lore, and the
+                // player is charged right away.
+                new TeleportToWarpAction(warp.getAdmission()).proceed(player, warp, null, null, 1, true);
+                return;
+            }
+
             final ConfirmationMenu<String> confirmationMenu = new ConfirmationMenu<>(warp);
             confirmationMenu.setMenuToOpen(menuToOpen);
             confirmationMenu.open(player, new TeleportToWarpAction(warp.getAdmission()));

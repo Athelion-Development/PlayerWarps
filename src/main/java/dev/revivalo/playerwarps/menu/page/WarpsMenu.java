@@ -37,13 +37,22 @@ public class WarpsMenu extends Menu {
     private Sortable sortType;
     private List<Warp> foundWarps;
 
-    private final Set<Player> sortingCooldowns = new HashSet<>();
+    /**
+     * The warps of every page, in the order they are shown. Only the items of the page the
+     * player is looking at exist - with thousands of warps, building an item for each of them on
+     * every opening and sorting would hold the server up.
+     */
+    private List<Warp> shownWarps = Collections.emptyList();
+    /** The page number the title of the inventory shows at the moment. */
+    private int titledPage = page;
+    /** Set while the warps are being collected, the menu cannot be sorted again until then. */
+    private volatile boolean loading;
 
     public WarpsMenu() {
         this.paginatedGui = Gui.paginated()
-                .pageSize(getTemplate().getPageSize())
+                .pageSize(getPageSize())
                 .rows(getTemplate().getRows())
-                .title(Component.text(getTemplate().getTitle().replace("%page%", String.valueOf(page))))
+                .title(Component.text(getTitleOfPage(page)))
                 .disableAllInteractions()
                 .create();
     }
@@ -51,6 +60,45 @@ public class WarpsMenu extends Menu {
     @Override
     public void fill(/*List<Warp> foundWarps*/) {
         render(collectWarps());
+    }
+
+    private int getPageSize() {
+        final int pageSize = getTemplate().getPageSize();
+        return pageSize > 0 ? pageSize : getTemplate().getRows() * 9;
+    }
+
+    private int getPageCount() {
+        return Math.max(1, (int) Math.ceil((double) shownWarps.size() / getPageSize()));
+    }
+
+    private String getTitleOfPage(int page) {
+        return getTemplate().getTitle().replace("%page%", String.valueOf(page));
+    }
+
+    /**
+     * Shows the page that many pages further, or back when negative.
+     *
+     * @return {@code false} when there is no such page
+     */
+    public boolean turnPage(int by) {
+        final int target = page + by;
+        if (loading || target < 1 || target > getPageCount()) {
+            return false;
+        }
+
+        page = target;
+        drawPage();
+        retitle();
+        return true;
+    }
+
+    /**
+     * Puts the page number into the title. The inventory is created anew for that, which also
+     * opens it again, with the items of the page, for the players looking at it.
+     */
+    private void retitle() {
+        titledPage = page;
+        paginatedGui.updateTitle(getTitleOfPage(page));
     }
 
     /**
@@ -108,8 +156,23 @@ public class WarpsMenu extends Menu {
             );
         }
 
-        //getWarpHandler().getSortingManager().sortWarps(warps, sortType);
-        //new SortWarpAction().execute(player, null, new SortWarpAction.Pair(warps, sortType));
+        shownWarps = warps;
+        // The warps may have got fewer since the page was chosen.
+        page = Math.min(Math.max(page, 1), getPageCount());
+
+        drawPage();
+    }
+
+    /**
+     * Replaces the warp items with those of the current page. The paginated GUI only ever holds
+     * this one page, turning the pages is done by {@link #turnPage}.
+     */
+    private void drawPage() {
+        paginatedGui.clearPageItems();
+
+        final int pageSize = getPageSize();
+        final int from = Math.min((page - 1) * pageSize, shownWarps.size());
+        final List<Warp> warps = shownWarps.subList(from, Math.min(from + pageSize, shownWarps.size()));
 
         final Lang warpLore = this instanceof MyWarpsMenu ? Lang.OWN_WARP_LORE
                 : this instanceof ApprovalsMenu ? Lang.APPROVAL_WARP_LORE
@@ -235,8 +298,11 @@ public class WarpsMenu extends Menu {
         }
     }
 
-    private boolean canSort(Player player) {
-        return !sortingCooldowns.contains(player);
+    /**
+     * Sorting collects and draws the warps again, so it waits until the previous run is done.
+     */
+    public boolean canSort() {
+        return !loading;
     }
 
     @Override
@@ -274,24 +340,38 @@ public class WarpsMenu extends Menu {
         this.sortType = sortType;
         this.foundWarps = foundWarps;
 
-        sortingCooldowns.add(player);
+        loading = true;
 
+        shownWarps = Collections.emptyList();
         paginatedGui.clearPageItems();
 
         // Only the collecting and sorting runs asynchronously - drawing the items and updating
         // the inventory has to happen back on the main thread.
         CompletableFuture.supplyAsync(this::collectWarps, MENU_EXECUTOR)
                 .thenAccept(warps -> PlayerWarpsPlugin.get().runSync(() -> {
+                    loading = false;
                     render(warps);
                     if (getTemplate().getLayout() != null) setLayout(getPlayer(), this);
-                    sortingCooldowns.remove(player);
-                    getBaseGui().update();
+                    if (page != titledPage) {
+                        // The page asked for does not exist any more.
+                        retitle();
+                    } else {
+                        getBaseGui().update();
+                    }
                 }))
                 .exceptionally(throwable -> {
-                    sortingCooldowns.remove(player);
+                    loading = false;
                     PlayerWarpsPlugin.get().getLogger().log(Level.SEVERE, "Failed to build the warps menu", throwable);
                     return null;
                 });
+
+        final boolean alreadyOpen = paginatedGui.getInventory().getViewers().contains(player);
+        if (page != titledPage) {
+            retitle();
+            if (alreadyOpen) {
+                return;
+            }
+        }
 
         paginatedGui.open(player);
     }
@@ -319,10 +399,6 @@ public class WarpsMenu extends Menu {
 
     public List<Warp> getFoundWarps() {
         return foundWarps;
-    }
-
-    public Set<Player> getSortingCooldowns() {
-        return sortingCooldowns;
     }
 
     @Override

@@ -2,7 +2,6 @@ package dev.revivalo.playerwarps.configuration;
 
 import com.tchristofferson.configupdater.ConfigUpdater;
 import dev.revivalo.playerwarps.PlayerWarpsPlugin;
-import org.apache.commons.lang.Validate;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.yaml.snakeyaml.LoaderOptions;
@@ -21,6 +20,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.logging.Level;
 
 public class YamlFile {
@@ -51,7 +51,7 @@ public class YamlFile {
 				break;
 		}
 
-		Validate.notNull(file, "File cannot be null");
+		Objects.requireNonNull(file, "File cannot be null");
 
 		configuration = new YamlConfiguration();
 

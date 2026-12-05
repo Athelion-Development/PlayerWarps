@@ -3,6 +3,7 @@ package dev.revivalo.playerwarps.warp;
 import dev.revivalo.playerwarps.PlayerWarpsPlugin;
 import dev.revivalo.playerwarps.category.Category;
 import dev.revivalo.playerwarps.category.CategoryManager;
+import dev.revivalo.playerwarps.configuration.file.Config;
 import dev.revivalo.playerwarps.configuration.file.Lang;
 import dev.revivalo.playerwarps.util.ItemUtil;
 import dev.revivalo.playerwarps.util.PermissionUtil;
@@ -18,10 +19,14 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public class Warp implements ConfigurationSerializable {
     public static final String UNKNOWN_OWNER = "Unknown";
+    private static final int UNKNOWN_CREATION_PRICE = -1;
+    private static final Pattern VALID_NAME = Pattern.compile("[\\p{L}\\p{N}_-]+");
 
     private static final long DAY_IN_MILLIS = 24L * 60 * 60 * 1000;
 
@@ -47,6 +52,11 @@ public class Warp implements ConfigurationSerializable {
      * the warp is denied. Zero once the warp is approved.
      */
     private int approvalFee;
+    /**
+     * What the owner paid for creating the warp, which caps the refund for removing it.
+     * Negative for warps created before this was stored, whose price is not known.
+     */
+    private int creationPrice = UNKNOWN_CREATION_PRICE;
     private String name;
     private String displayName;
     private String password;
@@ -75,6 +85,18 @@ public class Warp implements ConfigurationSerializable {
     private Set<UUID> blockedPlayers = new HashSet<>();
     private Category category;
     private ItemStack menuItem;
+    /**
+     * Goes up with every change of a stored value and is not stored itself. The SQL storage
+     * remembers it, to find the warps changed since they were last written without comparing
+     * every value of every warp.
+     */
+    private final AtomicInteger revision = new AtomicInteger();
+    /**
+     * The players whose visit was already counted on {@link #countedDay}. Not stored - after a
+     * restart a player can be counted once more that day, which does no harm.
+     */
+    private final Set<UUID> countedVisitors = ConcurrentHashMap.newKeySet();
+    private volatile long countedDay;
 
     public Warp(Map<String, Object> map) {
         for (Map.Entry<String, Object> entry : map.entrySet()) {
@@ -118,6 +140,7 @@ public class Warp implements ConfigurationSerializable {
             case "owner-name": setOwnerName(value == null ? null : String.valueOf(value)); break;
             case "need-verification": setVerificationNeeded(Boolean.parseBoolean(String.valueOf(value))); break;
             case "approval-fee": setApprovalFee(toInt(value)); break;
+            case "creation-price": if (value != null) setCreationPrice(toInt(value)); break;
             case "loc":
                 if (value instanceof Location) {
                     setLocation((Location) value);
@@ -204,6 +227,8 @@ public class Warp implements ConfigurationSerializable {
             put("ratings", getRating());
             put("need-verification", isVerificationNeeded());
             put("approval-fee", getApprovalFee());
+            // Left out while unknown, so it does not turn into "created for free" on the next load.
+            put("creation-price", hasKnownCreationPrice() ? creationPrice : null);
             put("reviewers", getReviewers().stream().map(UUID::toString).collect(Collectors.toList()));
             put("blocked-players", getBlockedPlayers().stream().map(UUID::toString).collect(Collectors.toList()));
             put("unique-visitors", getUniqueVisitors().stream().map(UUID::toString).collect(Collectors.toList()));
@@ -229,6 +254,7 @@ public class Warp implements ConfigurationSerializable {
         status = other.status;
         verificationNeeded = other.verificationNeeded;
         approvalFee = other.approvalFee;
+        creationPrice = other.creationPrice;
         name = other.name;
         displayName = other.displayName;
         password = other.password;
@@ -249,6 +275,7 @@ public class Warp implements ConfigurationSerializable {
         blockedPlayers = other.blockedPlayers;
         category = other.category;
         menuItem = other.menuItem;
+        markChanged();
     }
 
 //    public SkullBuilder getItem() {
@@ -261,8 +288,44 @@ public class Warp implements ConfigurationSerializable {
 //        return tempItem;
 //    }
 
+    /**
+     * Has to be called by everything that changes a value {@link #serialize()} writes.
+     */
+    private void markChanged() {
+        revision.incrementAndGet();
+    }
+
+    /**
+     * A number that is different after the warp was changed.
+     */
+    public int getRevision() {
+        return revision.get();
+    }
+
     public float getConvertedRating() {
         return (float) getRating() / getReviewers().size();
+    }
+
+    /**
+     * Whether a new warp may be called like this. Names are typed in by players and put into
+     * menus and messages, so color codes ({@code &c}, {@code <#ff0000>}) and placeholders
+     * ({@code %player_name%}) must not get through. Letters and digits of any alphabet are fine.
+     */
+    public static boolean isValidName(String name) {
+        return name != null && VALID_NAME.matcher(name).matches();
+    }
+
+    /**
+     * Whether the warp gets a marker on the web maps. A warp behind a password or an admission
+     * only does when {@code show-protected-warps-on-maps} is enabled - the marker gives away
+     * where it is, so players could walk there without the password or paying.
+     */
+    public boolean isShownOnMaps() {
+        if (!isAccessible()) {
+            return false;
+        }
+
+        return (!isPasswordProtected() && !hasAdmission()) || Config.SHOW_PROTECTED_WARPS_ON_MAPS.asBoolean();
     }
 
     public boolean isPasswordProtected(){
@@ -303,10 +366,12 @@ public class Warp implements ConfigurationSerializable {
 
     public void block(OfflinePlayer player) {
         blockedPlayers.add(player.getUniqueId());
+        markChanged();
     }
 
     public void unblock(OfflinePlayer player) {
         blockedPlayers.remove(player.getUniqueId());
+        markChanged();
     }
 
     public boolean isBlocked(OfflinePlayer player) {
@@ -323,6 +388,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setWarpID(UUID warpID) {
         this.warpID = warpID;
+        markChanged();
     }
 
     public String getName() {
@@ -331,6 +397,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setName(String name) {
         this.name = name;
+        markChanged();
     }
 
     public String getDisplayName() {
@@ -347,6 +414,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setDisplayName(String displayName) {
         this.displayName = displayName;
+        markChanged();
     }
 
     public String getPassword() {
@@ -359,6 +427,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setPassword(String password) {
         this.password = password;
+        markChanged();
     }
 
     public UUID getOwner() {
@@ -367,6 +436,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setOwner(UUID owner) {
         this.owner = owner;
+        markChanged();
     }
 
     /**
@@ -395,6 +465,7 @@ public class Warp implements ConfigurationSerializable {
 
         this.location = location;
         this.unresolvedLocation = null;
+        markChanged();
     }
 
     /**
@@ -407,6 +478,7 @@ public class Warp implements ConfigurationSerializable {
         }
 
         this.unresolvedLocation = new LinkedHashMap<>(serializedLocation);
+        markChanged();
         resolveLocation();
     }
 
@@ -444,6 +516,7 @@ public class Warp implements ConfigurationSerializable {
         try {
             location = Location.deserialize(unresolvedLocation);
             unresolvedLocation = null;
+            markChanged();
         } catch (RuntimeException ex) {
             // Still kept and saved as it is, only no longer retried on every access.
             locationRestoreFailed = true;
@@ -481,6 +554,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setRating(int rating) {
         this.rating = rating;
+        markChanged();
     }
 
     public Set<UUID> getReviewers() {
@@ -489,6 +563,12 @@ public class Warp implements ConfigurationSerializable {
 
     public void setReviewers(Set<UUID> reviewers) {
         this.reviewers = reviewers == null ? new HashSet<>() : reviewers;
+        markChanged();
+    }
+
+    public void addReviewer(UUID playerUuid) {
+        reviewers.add(playerUuid);
+        markChanged();
     }
 
     public Set<UUID> getBlockedPlayers() {
@@ -497,6 +577,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setBlockedPlayers(Set<UUID> blockedPlayers) {
         this.blockedPlayers = blockedPlayers == null ? new HashSet<>() : blockedPlayers;
+        markChanged();
     }
 
     public int getVisits() {
@@ -505,6 +586,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setVisits(int visits) {
         this.visits = visits;
+        markChanged();
     }
 
     public Set<UUID> getUniqueVisitors() {
@@ -513,6 +595,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setUniqueVisitors(Set<UUID> uniqueVisitors) {
         this.uniqueVisitors = uniqueVisitors == null ? new HashSet<>() : uniqueVisitors;
+        markChanged();
     }
 
     /**
@@ -530,7 +613,12 @@ public class Warp implements ConfigurationSerializable {
             uniqueVisitors = new HashSet<>();
         }
 
-        return uniqueVisitors.add(playerUuid);
+        final boolean firstVisit = uniqueVisitors.add(playerUuid);
+        if (firstVisit) {
+            markChanged();
+        }
+
+        return firstVisit;
     }
 
     public Map<Long, Integer> getRecentVisits() {
@@ -539,20 +627,33 @@ public class Warp implements ConfigurationSerializable {
 
     public void setRecentVisits(Map<Long, Integer> recentVisits) {
         this.recentVisits = recentVisits == null ? new ConcurrentHashMap<>() : recentVisits;
+        markChanged();
     }
 
     /**
      * Adds one visit to today's bucket and drops buckets that fell out of the retention window,
      * so the map stays bounded no matter how long the warp lives.
      */
-    public void recordVisit() {
+    public void recordVisit(UUID visitor) {
         if (recentVisits == null) {
             recentVisits = new ConcurrentHashMap<>();
         }
 
         final long today = currentDay();
+        if (countedDay != today) {
+            countedVisitors.clear();
+            countedDay = today;
+        }
+
+        // A player counts once a day. The recommended warps are picked by these numbers, and
+        // teleporting to a warp over and over must not be a way to get it there.
+        if (!countedVisitors.add(visitor)) {
+            return;
+        }
+
         recentVisits.merge(today, 1, Integer::sum);
         recentVisits.keySet().removeIf(day -> day <= today - RECENT_VISITS_RETENTION_DAYS);
+        markChanged();
     }
 
     /**
@@ -645,6 +746,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setCategory(Category category) {
         this.category = category;
+        markChanged();
     }
 
     public boolean hasAdmission() {
@@ -657,6 +759,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setAdmission(int admission) {
         this.admission = admission;
+        markChanged();
     }
 
     public String getDescription() {
@@ -665,6 +768,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setDescription(String description) {
         this.description = description;
+        markChanged();
     }
 
     public WarpStatus getStatus() {
@@ -673,6 +777,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setStatus(WarpStatus status) {
         this.status = status == null ? WarpStatus.OPENED : status;
+        markChanged();
     }
 
     public long getDateCreated() {
@@ -681,6 +786,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setDateCreated(long dateCreated) {
         this.dateCreated = dateCreated;
+        markChanged();
     }
 
     public long getLastActivity() {
@@ -689,6 +795,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setLastActivity(long lastActivity) {
         this.lastActivity = lastActivity;
+        markChanged();
     }
 
     public ItemStack getMenuItem() {
@@ -697,6 +804,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setMenuItem(ItemStack menuItem) {
         this.menuItem = menuItem;
+        markChanged();
     }
 
     public String getStars() {
@@ -729,6 +837,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setVerificationNeeded(boolean verificationNeeded) {
         this.verificationNeeded = verificationNeeded;
+        markChanged();
     }
 
     public int getApprovalFee() {
@@ -737,6 +846,23 @@ public class Warp implements ConfigurationSerializable {
 
     public void setApprovalFee(int approvalFee) {
         this.approvalFee = Math.max(0, approvalFee);
+        markChanged();
+    }
+
+    /**
+     * False for warps created before the price was stored.
+     */
+    public boolean hasKnownCreationPrice() {
+        return creationPrice >= 0;
+    }
+
+    public int getCreationPrice() {
+        return Math.max(0, creationPrice);
+    }
+
+    public void setCreationPrice(int creationPrice) {
+        this.creationPrice = Math.max(0, creationPrice);
+        markChanged();
     }
 
     public long getFeaturedTimestamp() {
@@ -745,6 +871,7 @@ public class Warp implements ConfigurationSerializable {
 
     public void setFeaturedTimestamp(long featuredTimestamp) {
         this.featuredTimestamp = featuredTimestamp;
+        markChanged();
     }
 
     public String getOwnerName() {
@@ -762,6 +889,7 @@ public class Warp implements ConfigurationSerializable {
         final String resolved = lookupOwnerName();
         if (!UNKNOWN_OWNER.equals(resolved)) {
             ownerName = resolved;
+            markChanged();
         }
     }
 
@@ -781,5 +909,6 @@ public class Warp implements ConfigurationSerializable {
 
     public void setOwnerName(String ownerName) {
         this.ownerName = ownerName;
+        markChanged();
     }
 }

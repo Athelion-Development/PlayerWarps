@@ -5,6 +5,8 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.PermissionAttachmentInfo;
 
+import java.util.Locale;
+
 public final class PermissionUtil {
     public static boolean hasPermission(CommandSender commandSender, Permission permission){
         if (commandSender.isOp())
@@ -17,22 +19,40 @@ public final class PermissionUtil {
             return commandSender.hasPermission(permission.asString());
     }
 
+    /**
+     * How many warps the player may have: the highest {@code playerwarps.limit.<number>} they
+     * were given, or the default when they have none. A rank can so be given fewer warps than
+     * the default as well.
+     */
     public static int getLimit(Player player, int defaultValue) {
-        String permissionPrefix = "playerwarps.limit.";
-        int maxLimit = defaultValue;
+        final String permissionPrefix = "playerwarps.limit.";
+        int highest = -1;
 
         for (PermissionAttachmentInfo attachmentInfo : player.getEffectivePermissions()) {
-            if (attachmentInfo.getPermission().startsWith(permissionPrefix)) {
-                try {
-                    int limit = Integer.parseInt(attachmentInfo.getPermission().substring(permissionPrefix.length()));
-                    maxLimit = Math.max(maxLimit, limit);
-                } catch (NumberFormatException e) {
-                    PlayerWarpsPlugin.get().getLogger().warning("Invalid limit permission: " + attachmentInfo.getPermission());
-                }
+            // A negated node takes the limit away from the player, it does not give it to them.
+            if (!attachmentInfo.getValue()) {
+                continue;
+            }
+
+            final String permission = attachmentInfo.getPermission().toLowerCase(Locale.ROOT);
+            if (!permission.startsWith(permissionPrefix)) {
+                continue;
+            }
+
+            final String amount = permission.substring(permissionPrefix.length());
+            if (amount.equals("unlimited")) {
+                // Checked by its own, see WarpManager#canHaveWarp.
+                continue;
+            }
+
+            try {
+                highest = Math.max(highest, Integer.parseInt(amount));
+            } catch (NumberFormatException e) {
+                PlayerWarpsPlugin.get().getLogger().warning("Invalid limit permission: " + attachmentInfo.getPermission());
             }
         }
 
-        return maxLimit;
+        return highest >= 0 ? highest : defaultValue;
     }
 
     public enum Permission {

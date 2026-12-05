@@ -31,6 +31,8 @@ public class PwarpMainCommand extends MainCommand {
         subCommands.add(new ApprovalsCommand());
         subCommands.add(new ApproveCommand());
         subCommands.add(new DenyCommand());
+        subCommands.add(new AcceptCommand());
+        subCommands.add(new DeclineCommand());
         //subCommands.add(new ImportCommand());
     }
 

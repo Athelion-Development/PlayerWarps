@@ -24,9 +24,17 @@ public class SetPasswordAction implements WarpAction<String>, Inputable {
         warp.setPassword(input);
         player.sendMessage(Lang.PASSWORD_CHANGED.asColoredString());
 
-        new SetStatusAction().proceed(player, warp, WarpStatus.PASSWORD_PROTECTED);
+        PlayerWarpsPlugin.get().runDelayed(() -> {
+            if (warp.isPasswordProtected()) {
+                // Only the password is new, there is no status to change or to pay for.
+                new ManageMenu(warp).openFor(player);
+                return;
+            }
 
-        PlayerWarpsPlugin.get().runDelayed(() -> new ManageMenu(warp).openFor(player), 3);
+            // The status opens the manage menu itself - after its fee was confirmed, if it has
+            // one. Opened from here as well, the menu would replace the confirmation.
+            new SetStatusAction().proceed(player, warp, WarpStatus.PASSWORD_PROTECTED, new ManageMenu(warp));
+        }, 3);
 
         return true;
     }

@@ -8,6 +8,7 @@ rows: 6
 #  SET_PREVIEW_ITEM
 #  OPEN_CATEGORY_SELECTION
 #  SET_STATUS
+#  OPEN_BLOCKED_PLAYERS
 #  RELOCATE
 #  RENAME
 #  TRANSFER
@@ -122,6 +123,17 @@ content:
       - '&e► Click to change'
     slots:
       - 22
+
+  blocked-players:
+    type: OPEN_BLOCKED_PLAYERS
+    item: SHIELD
+    name: '&aBlocked Players'
+    lore:
+      - '&7Blocked: &f%blocked%'
+      - ' '
+      - '&e► Click to manage'
+    slots:
+      - 31
 
   feature:
     type: FEATURE

@@ -73,6 +73,9 @@ public interface WarpAction<T> {
 
         if (!proceeded) {
             EconomyUtil.deposit(player, fee);
+        } else if (fee > 0 && !savesWarps()) {
+            // Not left to the next autosave: the player has paid for the change, a crash must not lose it.
+            getWarpManager().saveWarps();
         }
 
         if (menuToOpen != null) {
@@ -140,6 +143,14 @@ public interface WarpAction<T> {
     }
 
     default boolean isPublicAction() {
+        return false;
+    }
+
+    /**
+     * Whether {@link #execute} writes the warps itself. Other actions are saved right after they
+     * succeed when the player paid a fee for them, and by the next autosave otherwise.
+     */
+    default boolean savesWarps() {
         return false;
     }
 
