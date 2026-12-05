@@ -5,8 +5,6 @@
 
 PlayerWarps is a Minecraft plugin for warps that players create for each other. Players can set up warps to their shops, farms, builds and events, then manage them from an in-game menu. Other players browse, search, rate and save those warps.
 
-> Want a fancier look? There is a [textured custom UI](https://builtbybit.com/resources/playerwarps-custom-ui.51704/) for PlayerWarps.
-
 ## Features
 
 - **Player-created warps** with a display name, description, preview item, category and status (open, closed or password-protected)
