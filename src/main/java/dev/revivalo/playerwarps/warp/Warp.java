@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
 
 public class Warp implements ConfigurationSerializable {
     public static final String UNKNOWN_OWNER = "Unknown";
+    private static final int UNKNOWN_CREATION_PRICE = -1;
 
     private static final long DAY_IN_MILLIS = 24L * 60 * 60 * 1000;
 
@@ -47,6 +48,11 @@ public class Warp implements ConfigurationSerializable {
      * the warp is denied. Zero once the warp is approved.
      */
     private int approvalFee;
+    /**
+     * What the owner paid for creating the warp, which caps the refund for removing it.
+     * Negative for warps created before this was stored, whose price is not known.
+     */
+    private int creationPrice = UNKNOWN_CREATION_PRICE;
     private String name;
     private String displayName;
     private String password;
@@ -118,6 +124,7 @@ public class Warp implements ConfigurationSerializable {
             case "owner-name": setOwnerName(value == null ? null : String.valueOf(value)); break;
             case "need-verification": setVerificationNeeded(Boolean.parseBoolean(String.valueOf(value))); break;
             case "approval-fee": setApprovalFee(toInt(value)); break;
+            case "creation-price": if (value != null) setCreationPrice(toInt(value)); break;
             case "loc":
                 if (value instanceof Location) {
                     setLocation((Location) value);
@@ -204,6 +211,8 @@ public class Warp implements ConfigurationSerializable {
             put("ratings", getRating());
             put("need-verification", isVerificationNeeded());
             put("approval-fee", getApprovalFee());
+            // Left out while unknown, so it does not turn into "created for free" on the next load.
+            put("creation-price", hasKnownCreationPrice() ? creationPrice : null);
             put("reviewers", getReviewers().stream().map(UUID::toString).collect(Collectors.toList()));
             put("blocked-players", getBlockedPlayers().stream().map(UUID::toString).collect(Collectors.toList()));
             put("unique-visitors", getUniqueVisitors().stream().map(UUID::toString).collect(Collectors.toList()));
@@ -229,6 +238,7 @@ public class Warp implements ConfigurationSerializable {
         status = other.status;
         verificationNeeded = other.verificationNeeded;
         approvalFee = other.approvalFee;
+        creationPrice = other.creationPrice;
         name = other.name;
         displayName = other.displayName;
         password = other.password;
@@ -737,6 +747,21 @@ public class Warp implements ConfigurationSerializable {
 
     public void setApprovalFee(int approvalFee) {
         this.approvalFee = Math.max(0, approvalFee);
+    }
+
+    /**
+     * False for warps created before the price was stored.
+     */
+    public boolean hasKnownCreationPrice() {
+        return creationPrice >= 0;
+    }
+
+    public int getCreationPrice() {
+        return Math.max(0, creationPrice);
+    }
+
+    public void setCreationPrice(int creationPrice) {
+        this.creationPrice = Math.max(0, creationPrice);
     }
 
     public long getFeaturedTimestamp() {

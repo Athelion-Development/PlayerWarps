@@ -129,7 +129,8 @@ config:
   set-description-characters-limit: 32
   set-display-name-fee: 200
   set-admission-fee: 0
-  # To disable refund set to 0
+  # Given back to the owner when a warp is deleted, but never more than they paid for creating it
+  # (a warp created for free gives nothing back). To disable refund set to 0
   delete-warp-refund: 2000
   max-warp-admission: 100000
   # Make sure you are using valid IDs

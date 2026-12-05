@@ -94,6 +94,8 @@ public class CreateWarpAction implements WarpAction<Void> {
                     put("need-verification", needsApproval);
                     // Kept to be given back if the warp gets denied.
                     put("approval-fee", needsApproval && hasFee() ? getFee() : 0);
+                    // Caps the refund for removing the warp, so a free warp never pays out.
+                    put("creation-price", hasFee() ? getFee() : 0);
                     put("loc", loc);
                     put("ratings", 0);
                     put("visits", 0);
@@ -158,6 +160,11 @@ public class CreateWarpAction implements WarpAction<Void> {
     @Override
     public int getFee() {
         return fee;
+    }
+
+    @Override
+    public boolean savesWarps() {
+        return true;
     }
 
     @Override
