@@ -371,5 +371,11 @@
             <version>0.102.0.0</version>
             <scope>provided</scope>
         </dependency>
+        <dependency>
+            <groupId>com.github.Xyness</groupId>
+            <artifactId>SimpleClaimSystem-API</artifactId>
+            <version>v2.7.1</version>
+            <scope>provided</scope>
+        </dependency>
     </dependencies>
 </project>

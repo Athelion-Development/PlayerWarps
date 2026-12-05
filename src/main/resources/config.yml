@@ -75,6 +75,7 @@ config:
   world-guard-hook-enabled: true
   bentobox-hook-enabled: true
   towny-advanced-hook-enabled: true
+  simple-claim-system-hook-enabled: true
 
   selected-sort: "&a ►"
 
