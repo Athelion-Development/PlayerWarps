@@ -64,6 +64,8 @@ public class ReloadCommand implements SubCommand {
         final WarpManager warpManager = PlayerWarpsPlugin.getWarpHandler();
         warpManager.reloadSettings();
         warpManager.refreshCategories();
+        // The marker label and which warps are shown on the web maps come from config.yml.
+        warpManager.getWarps().forEach(warpManager::showOnMaps);
         SetPreviewItemAction.reloadBannedItems();
         Menu.TEMPLATE_CACHE.values().forEach(MenuTemplate::reload);
 

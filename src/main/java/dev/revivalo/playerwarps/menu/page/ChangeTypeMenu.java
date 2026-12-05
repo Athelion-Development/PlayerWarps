@@ -5,11 +5,11 @@ import dev.revivalo.playerwarps.category.CategoryManager;
 import dev.revivalo.playerwarps.configuration.file.Lang;
 import dev.revivalo.playerwarps.warp.Warp;
 import dev.revivalo.playerwarps.warp.action.SetTypeAction;
+import dev.revivalo.playerwarps.util.TextUtil;
 import dev.triumphteam.gui.builder.item.ItemBuilder;
 import dev.triumphteam.gui.guis.BaseGui;
 import dev.triumphteam.gui.guis.Gui;
 import net.kyori.adventure.text.Component;
-import org.apache.commons.lang.StringUtils;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
@@ -35,7 +35,7 @@ public class ChangeTypeMenu extends Menu {
         Collection<Category> categories = CategoryManager.getCategories();
         if (!categories.isEmpty()) {
             categories
-                    .forEach(category -> gui.addItem(ItemBuilder.from(category.getItem()).lore(Collections.emptyList()).setName(StringUtils.capitalize(category.getType())).asGuiItem(event -> {
+                    .forEach(category -> gui.addItem(ItemBuilder.from(category.getItem()).lore(Collections.emptyList()).setName(TextUtil.capitalize(category.getType())).asGuiItem(event -> {
                         new SetTypeAction().proceed(player, warp, category, new ManageMenu(warp), 1);
                     })));
         } else {

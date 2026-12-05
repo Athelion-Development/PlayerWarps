@@ -58,3 +58,80 @@ permissions:
   playerwarps.verify:
     description: Allows you to approve and deny warps waiting for approval, their own warps do not need approval
     default: op
+  # Everything below is for operators only until a permissions plugin gives it to somebody,
+  # as it was before these were listed here.
+  playerwarps.admin:
+    description: Gives every permission of the plugin
+    default: op
+  playerwarps.open:
+    description: Allows you to open the warp menus with /pwarp open
+    default: op
+  playerwarps.open.others:
+    description: Allows you to open the list of warps of another player
+    default: op
+  playerwarps.help:
+    description: Allows you to use /pwarp help
+    default: op
+  playerwarps.about:
+    description: Allows you to use /pwarp about
+    default: op
+  playerwarps.reload:
+    description: Allows you to use /pwarp reload
+    default: op
+  playerwarps.manage:
+    description: Allows you to use /pwarp manage
+    default: op
+  playerwarps.manage.others:
+    description: Allows you to manage the warps of other players
+    default: op
+  playerwarps.remove:
+    description: Allows you to remove a warp
+    default: op
+  playerwarps.rename:
+    description: Allows you to rename a warp
+    default: op
+  playerwarps.relocate:
+    description: Allows you to move a warp to where you stand
+    default: op
+  playerwarps.transfer:
+    description: Allows you to hand a warp over to another player
+    default: op
+  playerwarps.feature:
+    description: Allows you to buy a place among the featured warps
+    default: op
+  playerwarps.settings.settype:
+    description: Allows you to change the category of a warp
+    default: op
+  playerwarps.settings.setitem:
+    description: Allows you to change the icon of a warp
+    default: op
+  playerwarps.settings.setdescription:
+    description: Allows you to change the description of a warp
+    default: op
+  playerwarps.settings.setadmission:
+    description: Allows you to set the price of visiting a warp
+    default: op
+  playerwarps.settings.setstatus:
+    description: Allows you to open, close and password protect a warp
+    default: op
+  playerwarps.settings.changedisplayname:
+    description: Allows you to change the display name of a warp
+    default: op
+  playerwarps.settings.blockplayer:
+    description: Allows you to block players from a warp
+    default: op
+  playerwarps.teleport.others:
+    description: Allows you to teleport another player to a warp
+    default: op
+  playerwarps.favorite:
+    description: Allows you to save warps as favorite
+    default: op
+  playerwarps.review:
+    description: Allows you to rate warps
+    default: op
+  playerwarps.delay.bypass:
+    description: Allows you to skip the teleport delay
+    default: op
+  playerwarps.limit.unlimited:
+    description: Allows you to own any number of warps
+    default: op

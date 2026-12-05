@@ -6,7 +6,10 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.logging.Level;
 
 public class PlayerConfig extends YamlConfiguration {
     private static final Map<UUID, PlayerConfig> configs = new HashMap<>();
@@ -60,9 +63,24 @@ public class PlayerConfig extends YamlConfiguration {
 
     private void reload() {
         synchronized (saveLock) {
+            if (!file.isFile()) {
+                // Nothing was stored for the player yet.
+                return;
+            }
+
             try {
                 load(file);
-            } catch (Exception ignore) {
+            } catch (Exception ex) {
+                // The player starts over with nothing, and the next save writes that over the
+                // file - so what could not be read is put aside first.
+                final File broken = new File(file.getParentFile(), file.getName() + ".broken");
+                PlayerWarpsPlugin.get().getLogger().log(Level.WARNING, "Cannot read " + file.getName()
+                        + ", the player's favorite warps are lost. The file is kept as " + broken.getName() + ".", ex);
+                try {
+                    Files.copy(file.toPath(), broken.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                } catch (Exception copyFailure) {
+                    PlayerWarpsPlugin.get().getLogger().log(Level.WARNING, "Cannot keep a copy of " + file.getName() + ".", copyFailure);
+                }
             }
         }
     }
@@ -71,8 +89,19 @@ public class PlayerConfig extends YamlConfiguration {
         synchronized (saveLock) {
             try {
                 save(file);
-            } catch (Exception ignore) {
+            } catch (Exception ex) {
+                PlayerWarpsPlugin.get().getLogger().log(Level.WARNING, "Cannot save " + file.getName() + ".", ex);
             }
+        }
+    }
+
+    /**
+     * Forgets the loaded data of a player, for example once they have left. Everything is
+     * saved when it changes, so nothing is lost; it is read again the next time it is needed.
+     */
+    public static void unload(UUID uuid) {
+        synchronized (configs) {
+            configs.remove(uuid);
         }
     }
 

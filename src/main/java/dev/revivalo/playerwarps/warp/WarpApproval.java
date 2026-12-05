@@ -174,6 +174,8 @@ public final class WarpApproval implements Listener {
         notices.add(hover == null ? message : message + "\n" + hover);
         config.set(NOTICES_KEY, notices);
         config.save();
+        // The owner is offline, their data would stay loaded until the server stops.
+        PlayerConfig.unload(warp.getOwner());
     }
 
     private static void send(Player player, String message, @Nullable String hover) {

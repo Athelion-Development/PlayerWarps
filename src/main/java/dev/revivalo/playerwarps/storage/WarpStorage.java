@@ -24,6 +24,14 @@ public interface WarpStorage {
     void load(WarpManager manager, Runnable onLoaded);
 
     /**
+     * Whether the stored warps are in place. False while a database could not be reached yet:
+     * warps created in the meantime would not be written, and could clash with stored ones.
+     */
+    default boolean isReady() {
+        return true;
+    }
+
+    /**
      * Starts the repeating saves.
      */
     void startTasks(WarpManager manager);

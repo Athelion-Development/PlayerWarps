@@ -2,7 +2,7 @@ package dev.revivalo.playerwarps.commandmanager;
 
 import dev.revivalo.playerwarps.PlayerWarpsPlugin;
 import dev.revivalo.playerwarps.configuration.file.Lang;
-import dev.revivalo.playerwarps.util.PlayerUtil;
+import dev.revivalo.playerwarps.util.PermissionUtil;
 import dev.revivalo.playerwarps.warp.Warp;
 import dev.revivalo.playerwarps.warp.action.PreTeleportToWarpAction;
 import org.bukkit.Bukkit;
@@ -46,10 +46,14 @@ public abstract class MainCommand implements TabExecutor {
                 return true;
             }
 
-            Player player;
-            try {
-                player = PlayerUtil.getPlayerFromName(args[1]);
-            } catch (NullPointerException | IndexOutOfBoundsException ex) {
+            Player player = args.length > 1 ? Bukkit.getPlayerExact(args[1]) : null;
+            if (player == null) {
+                // Nobody else was named, or they are not online.
+                if (!(sender instanceof Player)) {
+                    sender.sendMessage("[PlayerWarps] Name an online player to teleport: /" + label + " " + args[0] + " <player>");
+                    return true;
+                }
+
                 player = (Player) sender;
             }
 
@@ -64,7 +68,8 @@ public abstract class MainCommand implements TabExecutor {
             return true;
         }
 
-        if (subCommand.getPermission() == null || sender.hasPermission(subCommand.getPermission().asString())) {
+        // Through PermissionUtil, so playerwarps.admin covers every subcommand.
+        if (subCommand.getPermission() == null || PermissionUtil.hasPermission(sender, subCommand.getPermission())) {
             subCommand.perform(sender, Arrays.copyOfRange(args, 1, args.length));
         } else {
             sender.sendMessage(noPermMessage.asColoredString().replace("%permission%", subCommand.getPermission().asString()));
@@ -80,7 +85,7 @@ public abstract class MainCommand implements TabExecutor {
         }
 
         if (args.length == 1) {
-            List<String> subCommandsTC = subCommands.stream().filter(sc -> sc.getPermission() == null || sender.hasPermission(sc.getPermission().asString())).map(SubCommand::getName).collect(Collectors.toList());
+            List<String> subCommandsTC = subCommands.stream().filter(sc -> sc.getPermission() == null || PermissionUtil.hasPermission(sender, sc.getPermission())).map(SubCommand::getName).collect(Collectors.toList());
 
             ArrayList<String> accessibleWarps = new ArrayList<>(PlayerWarpsPlugin.getWarpHandler().getWarps().stream()
                     .filter(Warp::isAccessible)

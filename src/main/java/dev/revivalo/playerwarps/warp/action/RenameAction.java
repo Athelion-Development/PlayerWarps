@@ -22,8 +22,8 @@ public class RenameAction implements WarpAction<String> {
             return false;
         }
 
-        if (name.contains(" ")) {
-            player.sendMessage(Lang.NAME_CANT_CONTAINS_SPACE.asColoredString());
+        if (!Warp.isValidName(name)) {
+            player.sendMessage(Lang.WARP_NAME_INVALID_CHARACTERS.asColoredString());
             return false;
         }
 

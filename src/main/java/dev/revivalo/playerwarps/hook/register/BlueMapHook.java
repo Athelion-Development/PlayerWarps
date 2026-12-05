@@ -75,7 +75,7 @@ public class BlueMapHook implements Hook<BlueMapAPI> {
 
         removeMarker(warp);
 
-        if (!warp.isAccessible()) return;
+        if (!warp.isShownOnMaps()) return;
 
         // Warps in deleted worlds keep a null location - creating a marker for them
         // would throw and abort the whole warp loading loop.

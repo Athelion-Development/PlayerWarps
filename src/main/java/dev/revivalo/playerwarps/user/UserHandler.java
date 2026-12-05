@@ -1,6 +1,7 @@
 package dev.revivalo.playerwarps.user;
 
 import dev.revivalo.playerwarps.PlayerWarpsPlugin;
+import dev.revivalo.playerwarps.playerconfig.PlayerConfig;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -56,5 +57,6 @@ public class UserHandler implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
     public void onQuit(final PlayerQuitEvent event) {
         UserHandler.removeUser(event.getPlayer());
+        PlayerConfig.unload(event.getPlayer().getUniqueId());
     }
 }

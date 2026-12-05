@@ -17,7 +17,7 @@ public class BlockPlayerAction implements WarpAction<String> {
             return false;
         }
 
-        final OfflinePlayer playerToBlock = PlayerUtil.getOfflinePlayer(playerToBlockName.trim());
+        final OfflinePlayer playerToBlock = PlayerUtil.findPlayer(playerToBlockName.trim());
         if (playerToBlock.getName() == null || (!playerToBlock.hasPlayedBefore() && !playerToBlock.isOnline())) {
             player.sendMessage(Lang.UNAVAILABLE_PLAYER.asColoredString());
             return false;

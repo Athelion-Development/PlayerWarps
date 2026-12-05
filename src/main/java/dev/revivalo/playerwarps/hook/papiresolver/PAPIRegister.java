@@ -38,6 +38,14 @@ public class PAPIRegister extends PlaceholderExpansion {
         return PlayerWarpsPlugin.get().getDescription().getVersion();
     }
 
+    /**
+     * The expansion comes with the plugin, so PlaceholderAPI must not drop it on /papi reload.
+     */
+    @Override
+    public boolean persist() {
+        return true;
+    }
+
     @Override
     public String onPlaceholderRequest(Player player, @NotNull String identifier) {
         String resolvedStr = null;

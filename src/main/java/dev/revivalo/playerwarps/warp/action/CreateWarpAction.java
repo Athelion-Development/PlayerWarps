@@ -37,6 +37,13 @@ public class CreateWarpAction implements WarpAction<Void> {
 
     @Override
     public boolean execute(Player player, Warp warp, Void ignored) {
+        // Until the database has been read, the limit and the taken names are not known, and a
+        // warp created now is lost if the server stops before the database is reachable.
+        if (!getWarpManager().getStorage().isReady()) {
+            player.sendMessage(Lang.WARPS_NOT_LOADED.asColoredString());
+            return false;
+        }
+
         if (!PlayerWarpsPlugin.getWarpHandler().canHaveWarp(player)) {
             player.sendMessage(Lang.LIMIT_REACHED.asColoredString()
                     .replace(
@@ -74,8 +81,8 @@ public class CreateWarpAction implements WarpAction<Void> {
             return false;
         }
 
-        if (/*warpName.contains(".") ||*/ name.contains(" ")) {
-            player.sendMessage(Lang.NAME_CANT_CONTAINS_SPACE.asColoredString());
+        if (!Warp.isValidName(name)) {
+            player.sendMessage(Lang.WARP_NAME_INVALID_CHARACTERS.asColoredString());
             return false;
         }
 

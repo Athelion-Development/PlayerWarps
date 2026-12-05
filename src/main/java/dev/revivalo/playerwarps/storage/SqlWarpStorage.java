@@ -39,6 +39,7 @@ public final class SqlWarpStorage implements WarpStorage {
     private static final String PREFIX = "§8[§bPlayerWarps§8] §7";
     private static final String MIGRATED_SUFFIX = ".migrated";
     private static final int FETCH_CHUNK_SIZE = 500;
+    private static final long FULL_CHECK_INTERVAL = TimeUnit.MINUTES.toMillis(5);
 
     private final DatabaseSettings settings;
     private final String table;
@@ -57,6 +58,15 @@ public final class SqlWarpStorage implements WarpStorage {
      * What each warp looked like when it was last written to or read from the database, by ID.
      */
     private final Map<String, Map<String, Object>> savedState = new HashMap<>();
+    /**
+     * {@link Warp#getRevision()} of each warp at that time. While it is the same, the warp has
+     * not changed and a sync does not have to compare its values.
+     */
+    private final Map<String, Integer> savedRevisions = new HashMap<>();
+    /**
+     * When every warp was last compared value by value, see {@link #collectChanges}.
+     */
+    private long lastFullCheck;
     /**
      * Warps removed on this server whose rows are not deleted yet.
      */
@@ -86,6 +96,11 @@ public final class SqlWarpStorage implements WarpStorage {
     }
 
     public boolean isLoaded() {
+        return loaded;
+    }
+
+    @Override
+    public boolean isReady() {
         return loaded;
     }
 
@@ -130,7 +145,8 @@ public final class SqlWarpStorage implements WarpStorage {
     @Override
     public void save(WarpManager manager, boolean asynchronously) {
         if (asynchronously) {
-            sync(manager);
+            // Asked for, often because a player has just paid for a change: nothing is skipped.
+            sync(manager, true);
         } else {
             saveNow(manager);
         }
@@ -166,7 +182,7 @@ public final class SqlWarpStorage implements WarpStorage {
             return;
         }
 
-        final PendingChanges changes = collectChanges(manager);
+        final PendingChanges changes = collectChanges(manager, true);
         if (changes.isEmpty()) {
             return;
         }
@@ -190,7 +206,18 @@ public final class SqlWarpStorage implements WarpStorage {
      * Writes what changed on this server, then reads what other servers changed.
      */
     public void sync(WarpManager manager) {
+        sync(manager, false);
+    }
+
+    /**
+     * @param checkEveryWarp compare every warp with what is saved, see {@link #collectChanges}
+     */
+    private void sync(WarpManager manager, boolean checkEveryWarp) {
         if (busy) {
+            // The changes are written by the next sync. That one must not skip anything either.
+            if (checkEveryWarp) {
+                lastFullCheck = 0;
+            }
             return;
         }
 
@@ -207,7 +234,7 @@ public final class SqlWarpStorage implements WarpStorage {
                 ? () -> pull(manager, () -> busy = false, () -> busy = false)
                 : () -> busy = false;
 
-        final PendingChanges changes = collectChanges(manager);
+        final PendingChanges changes = collectChanges(manager, checkEveryWarp);
         if (changes.isEmpty()) {
             readChanges.run();
             return;
@@ -225,6 +252,7 @@ public final class SqlWarpStorage implements WarpStorage {
             // Seen as unsaved again, so they are written next time.
             for (WarpRow row : changes.upserts()) {
                 savedState.remove(row.id());
+                savedRevisions.remove(row.id());
                 knownVersions.remove(row.id());
             }
             busy = false;
@@ -235,24 +263,45 @@ public final class SqlWarpStorage implements WarpStorage {
      * Finds the warps that changed since they were last saved and the ones that were removed.
      * They count as saved right away, so a change made while they are being written is
      * picked up by the next sync.
+     * <p>
+     * Comparing a warp means writing out all its values, which takes long with many warps and
+     * is done on the main thread. So warps whose {@link Warp#getRevision() revision} did not
+     * move are skipped. Every few minutes, and whenever {@code checkEveryWarp} is set, they are
+     * all compared anyway - for a change that did not move the revision, such as visits getting
+     * too old to be kept.
      */
-    private PendingChanges collectChanges(WarpManager manager) {
+    private PendingChanges collectChanges(WarpManager manager, boolean checkEveryWarp) {
         final List<WarpRow> upserts = new ArrayList<>();
         final Set<String> present = new HashSet<>();
         final long now = System.currentTimeMillis();
+
+        if (now - lastFullCheck >= FULL_CHECK_INTERVAL) {
+            checkEveryWarp = true;
+        }
+        if (checkEveryWarp) {
+            lastFullCheck = now;
+        }
 
         for (Warp warp : manager.getWarps()) {
             final String id = warp.getWarpID().toString();
             present.add(id);
 
+            // Read before the values: a change made right after is seen as one the next time.
+            final int revision = warp.getRevision();
+            if (!checkEveryWarp && Integer.valueOf(revision).equals(savedRevisions.get(id))) {
+                continue;
+            }
+
             try {
                 final Map<String, Object> snapshot = WarpCodec.snapshot(warp);
                 if (snapshot.equals(savedState.get(id))) {
+                    savedRevisions.put(id, revision);
                     continue;
                 }
 
                 upserts.add(WarpRow.of(warp, WarpCodec.encode(warp), now));
                 savedState.put(id, snapshot);
+                savedRevisions.put(id, revision);
                 knownVersions.put(id, now);
             } catch (RuntimeException ex) {
                 // Keeps the version already in the database.
@@ -266,6 +315,7 @@ public final class SqlWarpStorage implements WarpStorage {
             }
 
             knownVersions.remove(id);
+            savedRevisions.remove(id);
             pendingDeletes.add(id);
             return true;
         });
@@ -314,6 +364,7 @@ public final class SqlWarpStorage implements WarpStorage {
 
             knownIDs.remove();
             savedState.remove(id);
+            savedRevisions.remove(id);
             findWarp(manager, id).ifPresent(warp -> {
                 manager.removeWarp(warp);
                 manager.hideFromMaps(warp);
@@ -364,7 +415,14 @@ public final class SqlWarpStorage implements WarpStorage {
                 manager.addWarp(warp);
             }
 
-            savedState.put(row.id(), WarpCodec.snapshot(warp));
+            if (remote.isStoredFormOutdated()) {
+                // Counts as unsaved, so the next sync writes it in the current form.
+                savedState.remove(row.id());
+                savedRevisions.remove(row.id());
+            } else {
+                savedState.put(row.id(), WarpCodec.snapshot(warp));
+                savedRevisions.put(row.id(), warp.getRevision());
+            }
             manager.showOnMaps(warp);
         }
     }

@@ -7,7 +7,6 @@ import dev.revivalo.playerwarps.menu.ActionType;
 import dev.revivalo.playerwarps.menu.ClickAction;
 import dev.revivalo.playerwarps.warp.Warp;
 import net.md_5.bungee.api.ChatColor;
-import org.apache.commons.lang.StringUtils;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,6 +30,12 @@ public final class TextUtil {
     ;
     private static final Pattern rgb = Pattern.compile("&\\{(#[A-Fa-f0-9]{6})}");
     ;
+    /** {@code &#ff8800}, the way most other plugins write a hex color. */
+    private static final Pattern ampersandHex = hexAfter('&');
+
+    private static Pattern hexAfter(char colorSymbol) {
+        return Pattern.compile(Pattern.quote(String.valueOf(colorSymbol)) + "(#[A-Fa-f0-9]{6})");
+    }
 
     static {
         try {
@@ -115,7 +120,17 @@ public final class TextUtil {
             }
         }
 
-        return text;
+        // Last, so the gradients above still find their own &-codes untouched.
+        final Matcher a = (colorSymbol == '&' ? ampersandHex : hexAfter(colorSymbol)).matcher(text);
+        final StringBuilder result = new StringBuilder();
+        while (a.find()) {
+            a.appendReplacement(result, hexSupport
+                    ? Matcher.quoteReplacement(fromColor(Color.decode(a.group(1))).toString())
+                    : "");
+        }
+        a.appendTail(result);
+
+        return result.toString();
     }
 
     public static String removeColors(String text) {
@@ -207,7 +222,54 @@ public final class TextUtil {
         final String[] keys = definitions.keySet().toArray(new String[0]);
         final String[] values = definitions.values().toArray(new String[0]);
 
-        return StringUtils.replaceEach(messageToReplace, keys, values);
+        return replaceEach(messageToReplace, keys, values);
+    }
+
+    /**
+     * Replaces every key by the value at the same index, in one pass over the text. What a
+     * value brings in is not looked at again - a warp description saying %owner-name% stays
+     * that text instead of being filled in.
+     */
+    private static String replaceEach(String text, String[] keys, String[] values) {
+        if (text == null || text.isEmpty() || keys.length == 0) {
+            return text;
+        }
+
+        // Where each key is found next: -2 not looked for yet, -1 not in the rest of the text.
+        final int[] next = new int[keys.length];
+        Arrays.fill(next, -2);
+
+        final StringBuilder result = new StringBuilder(text.length() + 32);
+        int position = 0;
+        while (position < text.length()) {
+            int found = -1;
+            for (int i = 0; i < keys.length; i++) {
+                if (keys[i] == null || keys[i].isEmpty() || values[i] == null || next[i] == -1) {
+                    continue;
+                }
+
+                if (next[i] < position) {
+                    next[i] = text.indexOf(keys[i], position);
+                }
+
+                if (next[i] >= 0 && (found < 0 || next[i] < next[found])) {
+                    found = i;
+                }
+            }
+
+            if (found < 0) {
+                break;
+            }
+
+            result.append(text, position, next[found]).append(values[found]);
+            position = next[found] + keys[found].length();
+        }
+
+        return result.append(text, position, text.length()).toString();
+    }
+
+    public static String capitalize(String text) {
+        return text == null || text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
     }
 
     public static String createRatingFormat(final Warp warp) {
@@ -241,7 +303,7 @@ public final class TextUtil {
     }
 
     public static String replaceString(String message, String[] keys, String[] values) {
-        return StringUtils.replaceEach(message, keys, values);
+        return replaceEach(message, keys, values);
     }
 
     public static List<String> splitByWords(String input, int wordsPerChunk, String prefix) {

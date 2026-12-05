@@ -90,6 +90,7 @@ public class ManageMenu extends Menu {
         placeholders.put("%creationDate%", DateUtil.getFormatter().format(warp.getDateCreated()));
         placeholders.put("%world%", String.valueOf(warp.getWorldName()));
         placeholders.put("%voters%", String.valueOf(warp.getReviewers().size()));
+        placeholders.put("%blocked%", String.valueOf(warp.getBlockedPlayers().size()));
         placeholders.put("%price%", warp.getAdmission() == 0
                 ? Lang.FREE_OF_CHARGE.asColoredString()
                 : NumberUtil.formatNumber(warp.getAdmission()) + " " + Config.CURRENCY_SYMBOL.asString());

@@ -106,7 +106,7 @@ final class SquaremapMarkers {
         // The warp may have moved to another world, or is no longer accessible.
         removeMarker(warp);
 
-        if (!warp.isAccessible()) return;
+        if (!warp.isShownOnMaps()) return;
 
         // Warps in deleted worlds keep a null location - creating a marker for them
         // would throw and abort the whole warp loading loop.
