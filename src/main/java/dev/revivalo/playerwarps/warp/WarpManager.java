@@ -19,6 +19,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 public class WarpManager {
@@ -158,7 +159,81 @@ public class WarpManager {
      * have been fetched.
      */
     public void loadWarps() {
-        storage.load(this, this::reportReservedNames);
+        storage.load(this, this::onWarpsLoaded);
+    }
+
+    /**
+     * Runs on the main thread once the stored warps are in place on startup.
+     */
+    public void onWarpsLoaded() {
+        reportReservedNames();
+        handleInactiveWarps();
+    }
+
+    /**
+     * Closes or deletes, as inactive-warps-action says, the warps nobody has visited for
+     * longer than inactive-warps-after days. The owner of a closed warp can open it again,
+     * which restarts the count.
+     */
+    public void handleInactiveWarps() {
+        final long now = System.currentTimeMillis();
+        final int days = Config.INACTIVE_WARPS_AFTER.asInteger();
+        final long limit = days * 24L * 60 * 60 * 1000;
+        final boolean delete = isDeletingInactiveWarps();
+        final Logger logger = PlayerWarpsPlugin.get().getLogger();
+
+        int closed = 0;
+        int deleted = 0;
+        for (Warp warp : warps) {
+            // Warps stored before the activity was tracked start counting now, instead of all
+            // being closed at once on the first start after the update.
+            if (warp.getLastActivity() <= 0) {
+                warp.markActive();
+                continue;
+            }
+
+            if (days <= 0 || warp.isVerificationNeeded() || now - warp.getLastActivity() < limit) {
+                continue;
+            }
+
+            if (delete) {
+                // Closed warps are deleted too - nobody can visit them, so they never become active
+                // again unless the owner opens them.
+                removeWarp(warp);
+                hideFromMaps(warp);
+                // Logged one by one: a deleted warp cannot be brought back, so admins must be able
+                // to tell which ones went.
+                logger.info(String.format("Deleted warp %s of %s, not visited for %d days.", warp.getName(), warp.getOwnerName(), days));
+                ++deleted;
+            } else if (warp.getStatus() != WarpStatus.CLOSED) {
+                warp.setStatus(WarpStatus.CLOSED);
+                // Has to run after the status change - the markers follow the warp's accessibility.
+                showOnMaps(warp);
+                ++closed;
+            }
+        }
+
+        if (closed > 0) {
+            logger.info(String.format("Closed %d warp(s) without a visit in the last %d days.", closed, days));
+        }
+
+        if (deleted > 0) {
+            // Written right away, the same as a warp removed by its owner.
+            saveWarps();
+        }
+    }
+
+    private static boolean isDeletingInactiveWarps() {
+        final String action = Config.INACTIVE_WARPS_ACTION.asString();
+        if ("DELETE".equalsIgnoreCase(action)) {
+            return true;
+        }
+
+        if (!"CLOSE".equalsIgnoreCase(action)) {
+            PlayerWarpsPlugin.get().getLogger().warning("Unknown inactive-warps-action '" + action + "', closing inactive warps instead.");
+        }
+
+        return false;
     }
 
     public void saveWarps() {

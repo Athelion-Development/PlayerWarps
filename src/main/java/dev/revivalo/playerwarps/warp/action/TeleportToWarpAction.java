@@ -102,6 +102,7 @@ public class TeleportToWarpAction implements WarpAction<String> {
 
                     if (teleport.getTask().getStatus() == Teleport.Status.SUCCESS) {
                         EconomyUtil.deposit(PlayerUtil.getOfflinePlayer(warp.getOwner()), admission);
+                        warp.markActive();
 
                         if (Config.WARP_VISIT_NOTIFICATION.asBoolean()) {
                             PlayerUtil.announce(Lang.WARP_VISIT_NOTIFICATION.asColoredString()

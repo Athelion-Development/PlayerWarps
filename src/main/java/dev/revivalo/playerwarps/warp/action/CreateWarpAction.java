@@ -113,6 +113,7 @@ public class CreateWarpAction implements WarpAction<Void> {
                     put("blocked-players", Collections.emptyList());
                     put("todayVisits", 0);
                     put("date-created", System.currentTimeMillis());
+                    put("last-activity", System.currentTimeMillis());
                     put("featured", 0);
                     put("item", null);
                     put("status", Config.DEFAULT_WARP_STATUS.asUppercase());
