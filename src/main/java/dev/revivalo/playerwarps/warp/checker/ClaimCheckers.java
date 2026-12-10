@@ -29,6 +29,8 @@ public final class ClaimCheckers {
                 checkers.add(new AngeschossenLandsChecker(angeschossenLandsHook)));
         HookRegister.ifEnabled(GriefPreventionHook.class, griefPreventionHook ->
                 checkers.add(new GriefPreventationChecker(griefPreventionHook)));
+        HookRegister.ifEnabled(SimpleClaimSystemHook.class, simpleClaimSystemHook ->
+                checkers.add(new SimpleClaimSystemChecker(simpleClaimSystemHook)));
     }
 
     private ClaimCheckers() {

@@ -29,6 +29,7 @@ public final class HookRegister {
                 new GriefPreventionHook(),
                 new TerritoryHook(),
                 new TownyAdvancedHook(),
+                new SimpleClaimSystemHook(),
                 new HeadDatabaseHook(),
                 new BlueMapHook(),
                 new SquaremapHook()

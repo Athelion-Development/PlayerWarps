@@ -35,6 +35,7 @@ softdepend:
   - Lands # https://www.spigotmc.org/resources/lands.53313/
   - Towny # https://www.spigotmc.org/resources/towny-advanced.72694/
   - Territory # https://www.spigotmc.org/resources/%E2%AD%90%EF%B8%8Fterritory-new-land-claiming-plugin.121522/
+  - SimpleClaimSystem # https://celestis.dev/plugins/simpleclaimsystem2
 
 commands:
   pwarp:

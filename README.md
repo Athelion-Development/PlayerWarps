@@ -18,7 +18,7 @@ PlayerWarps is a Minecraft plugin for warps that players create for each other. 
   - a refund when a warp is deleted
 - **Owner tools**: rename, relocate, transfer ownership and block specific players
 - **Safe teleports**: a configurable delay that is cancelled when the player takes damage, plus a check for dangerous destinations
-- **Claim protection**: warps can only be created inside your own (or trusted) claims with WorldGuard, GriefPrevention, Residence, Lands, Towny, Territory, BentoBox and SuperiorSkyblock2
+- **Claim protection**: warps can only be created inside your own (or trusted) claims with WorldGuard, GriefPrevention, Residence, Lands, Towny, Territory, SimpleClaimSystem, BentoBox and SuperiorSkyblock2
 - **Map markers** on [dynmap](https://www.spigotmc.org/resources/274/), [BlueMap](https://www.spigotmc.org/resources/83557/) and [squaremap](https://modrinth.com/plugin/squaremap)
 - **Custom items** from ItemsAdder, Nexo, Oraxen and HeadDatabase, usable as warp icons and anywhere in the configs
 - **Three input modes** for typing values: chat, a sign GUI, or a dialog window (Paper 1.21.6+)
