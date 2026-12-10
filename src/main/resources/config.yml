@@ -138,9 +138,12 @@ config:
   default-warp-item: ENDER_PEARL
   # Can be: OPENED, CLOSED
   default-warp-status: OPENED
-  # Warps nobody has teleported to for this many days are switched to CLOSED when the server
-  # starts. A visit, or the owner changing the status, restarts the count. 0 disables it.
-  close-inactive-warps-after: 0 # In days
+  # Warps nobody has teleported to for this many days are handled when the server starts.
+  # A visit, or the owner changing the status, restarts the count. 0 disables it.
+  inactive-warps-after: 0 # In days
+  # CLOSE - switches the warp to CLOSED, the owner can open it again
+  # DELETE - removes the warp for good, without a refund. Closed warps are deleted too.
+  inactive-warps-action: CLOSE
   banned-items:
     - DEBUG_STICK
     - BARRIER
