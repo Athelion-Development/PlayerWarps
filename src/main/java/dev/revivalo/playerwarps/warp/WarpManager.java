@@ -158,7 +158,52 @@ public class WarpManager {
      * have been fetched.
      */
     public void loadWarps() {
-        storage.load(this, this::reportReservedNames);
+        storage.load(this, this::onWarpsLoaded);
+    }
+
+    /**
+     * Runs on the main thread once the stored warps are in place on startup.
+     */
+    public void onWarpsLoaded() {
+        reportReservedNames();
+        closeInactiveWarps();
+    }
+
+    /**
+     * Switches the warps that nobody has visited for longer than close-inactive-warps-after
+     * days to CLOSED. Their owners can open them again, which restarts the count.
+     */
+    public void closeInactiveWarps() {
+        final long now = System.currentTimeMillis();
+        final int days = Config.CLOSE_INACTIVE_WARPS_AFTER.asInteger();
+        final long limit = days * 24L * 60 * 60 * 1000;
+
+        int closed = 0;
+        for (Warp warp : warps) {
+            // Warps stored before the activity was tracked start counting now, instead of all
+            // being closed at once on the first start after the update.
+            if (warp.getLastActivity() <= 0) {
+                warp.markActive();
+                continue;
+            }
+
+            if (days <= 0 || warp.getStatus() == WarpStatus.CLOSED || warp.isVerificationNeeded()) {
+                continue;
+            }
+
+            if (now - warp.getLastActivity() < limit) {
+                continue;
+            }
+
+            warp.setStatus(WarpStatus.CLOSED);
+            // Has to run after the status change - the markers follow the warp's accessibility.
+            showOnMaps(warp);
+            ++closed;
+        }
+
+        if (closed > 0) {
+            PlayerWarpsPlugin.get().getLogger().info(String.format("Closed %d warp(s) without a visit in the last %d days.", closed, days));
+        }
     }
 
     public void saveWarps() {

@@ -798,6 +798,14 @@ public class Warp implements ConfigurationSerializable {
         markChanged();
     }
 
+    /**
+     * Records that the warp is in use right now: someone teleported to it or its owner changed
+     * its status. Warps without activity for too long are closed on startup.
+     */
+    public void markActive() {
+        setLastActivity(System.currentTimeMillis());
+    }
+
     public ItemStack getMenuItem() {
         return menuItem;
     }

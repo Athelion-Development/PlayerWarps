@@ -14,6 +14,8 @@ public class SetStatusAction implements WarpAction<WarpStatus> {
         if (previousStatus == status) return true;
 
         warp.setStatus(status);
+        // Opening a warp closed for inactivity must not get it closed again on the next start.
+        warp.markActive();
         player.sendMessage(Lang.WARP_STATUS_CHANGED.asColoredString().replace("%status%", status.getText()));
 
         // Has to run after the status change - the markers follow the warp's accessibility.

@@ -223,7 +223,7 @@ public final class SqlWarpStorage implements WarpStorage {
 
         if (!loaded) {
             // The database was not reachable on startup.
-            load(manager, manager::reportReservedNames);
+            load(manager, manager::onWarpsLoaded);
             return;
         }
 
