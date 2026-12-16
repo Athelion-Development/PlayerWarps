@@ -19,23 +19,8 @@ public class MenuTemplate {
 
     public MenuTemplate(YamlFile configurationFile) {
         this.configurationFile = configurationFile;
-        final FileConfiguration config = configurationFile.getConfiguration();
 
         cache();
-
-        ConfigurationSection contentSection = config.getConfigurationSection("content");
-        if (contentSection == null) return;
-
-        for (String key : contentSection.getKeys(false)) {
-            ConfigurationSection itemSection = contentSection.getConfigurationSection(key);
-            if (itemSection == null) continue;
-
-            MenuActionType type = MenuActionType.fromString(itemSection.isSet("type") ? itemSection.getString("type") : "NONE");
-            WarpAction<?> action = type.createAction();
-
-            MenuItem<?> item = new MenuItem(itemSection, action, itemSection.get("data"));
-            items.put(key, item);
-        }
     }
 
     public YamlFile getConfigurationFile() {
@@ -53,6 +38,9 @@ public class MenuTemplate {
         this.rows = config.getInt("rows", 3);
         this.pageSize = config.getInt("page-size");
         this.layout = config.getString("layout", null);
+
+        // Built from scratch on every reload, so an item deleted from the file disappears from the menu too.
+        items.clear();
 
         ConfigurationSection contentSection = configurationFile.getConfiguration().getConfigurationSection("content");
         if (contentSection == null) return;
